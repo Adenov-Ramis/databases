@@ -1,0 +1,23 @@
+postgres=# \dt
+          List of relations
+ Schema |   Name   | Type  |  Owner
+--------+----------+-------+----------
+ public | students | table | postgres
+(1 row)
+
+
+postgres=# \c university
+You are now connected to database "university" as user "postgres".
+university=# DROP DATABASE postgres
+university-# ;
+ERROR:  database "postgres" is being accessed by other users
+DETAIL:  There are 2 other sessions using the database.
+university=# \c template1
+You are now connected to database "template1" as user "postgres".
+template1=# DROP DATABASE university;
+DROP DATABASE
+template1=# CREATE DATABASE university;
+CREATE DATABASE
+template1=# \c university
+You are now connected to database "university" as user "postgres".
+university=#

@@ -1,0 +1,59 @@
+postgres=# \dt
+          List of relations
+ Schema |   Name   | Type  |  Owner
+--------+----------+-------+----------
+ public | students | table | postgres
+(1 row)
+
+
+postgres=# SELECT name FROM students
+postgres-# ;
+ name
+-------
+ Alice
+ Bob
+(2 rows)
+
+
+postgres=# SELECT name FROM students WHERE age = 21;
+ name
+-------
+ Alice
+(1 row)
+
+
+postgres=# SELECT * FROM students
+postgres-# ;
+ id | name  | age
+----+-------+-----
+  1 | Alice |  21
+  2 | Bob   |  23
+(2 rows)
+
+
+postgres=# INSERT INTO students (name, age) VALUES ('Abina', 21);
+INSERT 0 1
+postgres=# SELECT * FROM students;
+ id | name  | age
+----+-------+-----
+  1 | Alice |  21
+  2 | Bob   |  23
+  3 | Abina |  21
+(3 rows)
+
+
+postgres=# SELECT name FROM students ORDER BY name;
+ name
+-------
+ Abina
+ Alice
+ Bob
+(3 rows)
+
+
+postgres=# SELECT name, age FROM students LIMIT 2;
+ name  | age
+-------+-----
+ Alice |  21
+ Bob   |  23
+(2 rows)
