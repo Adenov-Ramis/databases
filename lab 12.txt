@@ -1,0 +1,147 @@
+postgres=# CREATE TABLE employees (
+postgres(# employee_id SERIAL PRIMARY KEY,
+postgres(# first_name VARCHAR(50) NOT NULL,
+postgres(#     last_name VARCHAR(50) NOT NULL,
+postgres(#     email VARCHAR(100) UNIQUE NOT NULL,
+postgres(# department VARCHAR(100) NOT NULL
+postgres(# );
+CREATE TABLE
+postgres=# INSERT INTO employees (first_name, last_name, email, department) VALUES
+postgres-# ('Ann', 'Tomson', '@1', 'Engineering'),
+postgres-# ('Govard', 'Parov', '@2', "Sales"),
+postgres-# ('Sann', 'Tarotov', '@3', 'Engineering');
+ERROR:  column "Sales" does not exist
+LINE 3: ('Govard', 'Parov', '@2', "Sales"),
+                                  ^
+postgres=# INSERT INTO employees (first_name, last_name, email, department) VALUES
+postgres-# ('Govard', 'Parov', '@2', 'Sales');
+INSERT 0 1
+postgres=# SELECT * FROM employees;
+ employee_id | first_name | last_name | email | department
+-------------+------------+-----------+-------+------------
+           1 | Govard     | Parov     | @2    | Sales
+(1 row)
+
+
+postgres=# INSERT INTO employees (first_name, last_name, email, department) VALUES
+postgres-# ('Ann', 'Tomson', '@1', 'Engineering'),
+postgres-# ('Sann', 'Tarotov', '@3', 'Engineering');
+INSERT 0 2
+postgres=# SELECT * FROM employees;
+ employee_id | first_name | last_name | email | department
+-------------+------------+-----------+-------+-------------
+           1 | Govard     | Parov     | @2    | Sales
+           2 | Ann        | Tomson    | @1    | Engineering
+           3 | Sann       | Tarotov   | @3    | Engineering
+(3 rows)
+
+
+postgres=# SELECT name
+postgres-# FROM employees
+postgres-# WHERE department = 'Engineering' AND last_name LIKE '%ov';
+ERROR:  column "name" does not exist
+LINE 1: SELECT name
+               ^
+postgres=# SELECT first_name
+postgres-# FROM employees
+postgres-# WHERE department = 'Engineering' AND last_name LIKE '%ov';
+ first_name
+------------
+ Sann
+(1 row)
+
+
+postgres=# SELECT name
+postgres-# FROM employees
+postgres-# WHERE name ~ '^[AB]';
+ERROR:  column "name" does not exist
+LINE 1: SELECT name
+               ^
+postgres=# SELECT first_name
+postgres-# FROM employees
+postgres-# WHERE name ~ '^[AB]';
+ERROR:  column "name" does not exist
+LINE 3: WHERE name ~ '^[AB]';
+              ^
+postgres=# SELECT first_name
+postgres-# FROM employees
+postgres-# WHERE first_name ~ '^[AB]';
+ first_name
+------------
+ Ann
+(1 row)
+
+
+postgres=# SELECT first_name, department
+postgres-# FROM employees
+postgres-# WHERE employee_id IN (1, 3, 5);
+ first_name | department
+------------+-------------
+ Govard     | Sales
+ Sann       | Engineering
+(2 rows)
+
+
+postgres=# SELECT first_name, last_name,
+postgres-#      CASE
+postgres-#        WHEN last_name LIKE '%ov' THEN 'Russian'
+postgres-#        WHEN last_name LIKE '%uulu' THEN 'Kyrgyz'
+postgres-#        ELSE 'Europian'
+postgres-#      END AS nationality
+postgres-# FROM employees;
+ first_name | last_name | nationality
+------------+-----------+-------------
+ Govard     | Parov     | Russian
+ Ann        | Tomson    | Europian
+ Sann       | Tarotov   | Russian
+(3 rows)
+
+
+postgres=# SELECT * FROM employees;
+ employee_id | first_name | last_name | email | department
+-------------+------------+-----------+-------+-------------
+           1 | Govard     | Parov     | @2    | Sales
+           2 | Ann        | Tomson    | @1    | Engineering
+           3 | Sann       | Tarotov   | @3    | Engineering
+(3 rows)
+
+
+postgres=# WITH ids_averages AS(
+postgres(#      SELECT
+postgres(#        first_name,
+postgres(#        AVG(employee_id) AS avg_id
+postgres(#      FROM employees
+postgres(#      GROUP BY first_name
+postgres(# )
+postgres-#
+postgres-# SELECT
+postgres-#      e.first_name,
+postgres-#      e.employee_id,
+postgres-#      e.department,
+postgres-#      ida.avg_id
+postgres-# FROM employees e
+postgres-# JOIN ids_averages ida ON e.first_name = ida.first_name
+postgres-# WHERE e.employee_id > da.avg_id;
+ERROR:  missing FROM-clause entry for table "da"
+LINE 15: WHERE e.employee_id > da.avg_id;
+                               ^
+postgres=# WITH ids_averages AS(
+postgres(#      SELECT
+postgres(#        first_name,
+postgres(#        AVG(employee_id) AS avg_id
+postgres(#      FROM employees
+postgres(#      GROUP BY first_name
+postgres(# )
+postgres-#
+postgres-# SELECT
+postgres-#      e.first_name,
+postgres-#      e.employee_id,
+postgres-#      e.department,
+postgres-#      ida.avg_id
+postgres-# FROM employees e
+postgres-# JOIN ids_averages ida ON e.first_name = ida.first_name
+postgres-# WHERE e.employee_id > ida.avg_id
+postgres-# ;
+ first_name | employee_id | department | avg_id
+------------+-------------+------------+--------
+(0 rows)
