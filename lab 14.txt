@@ -1,0 +1,125 @@
+postgres=# -- Customers table
+postgres=# CREATE TABLE customers (
+postgres(#     customer_id SERIAL PRIMARY KEY,
+postgres(#     name VARCHAR(100),
+postgres(#     email VARCHAR(100)
+postgres(# );
+CREATE TABLE
+postgres=#
+postgres=# -- Orders table
+postgres=# CREATE TABLE orders (
+postgres(#     order_id SERIAL PRIMARY KEY,
+postgres(#     customer_id INTEGER REFERENCES customers(customer_id),
+postgres(#     order_date DATE,
+postgres(#     total_amount DECIMAL(10,2)
+postgres(# );
+CREATE TABLE
+postgres=# INSERT INTO customers (name, email) VALUES)
+postgres-# ('Regatha', '@1'),
+postgres-# ('Anton', '@2'),
+postgres-# ('Anatoly', '@3');
+ERROR:  syntax error at or near ")"
+LINE 1: INSERT INTO customers (name, email) VALUES)
+                                                  ^
+postgres=# INSERT INTO customers (name, email) VALUES
+postgres-# ('Regatha', '@1'),
+postgres-# ('Anton', '@2'),
+postgres-# ('Anatoly', '@3');
+INSERT 0 3
+postgres=# INSERT INTO orders (customer_id, order_date, total_amount) VALUES
+postgres-# (1, '2025-10-14', 300),
+postgres-# (1, '2025-10-15', 400),
+postgres-# (2, '2025-10-13', 500),
+postgres-# (2, '2025-10-14', 700),
+postgres-# (3, '2025-10-10', 300),
+postgres-# (3, '2025-10-15', 400);
+INSERT 0 6
+postgres=# SELECT c.name, c.email, o.order_date, o.total_amount
+postgres-# FROM customers c
+postgres-# INNER JOIN orders o ON c.customer_id = o.customer_id;
+  name   | email | order_date | total_amount
+---------+-------+------------+--------------
+ Regatha | @1    | 2025-10-14 |       300.00
+ Regatha | @1    | 2025-10-15 |       400.00
+ Anton   | @2    | 2025-10-13 |       500.00
+ Anton   | @2    | 2025-10-14 |       700.00
+ Anatoly | @3    | 2025-10-10 |       300.00
+ Anatoly | @3    | 2025-10-15 |       400.00
+(6 rows)
+
+
+postgres=# SELECT c.name, c.email, o.order_date, o.total_amount
+postgres-# FROM customers c
+postgres-# LEFT JOIN orders o ON c.customer_id = o.customer_id;
+  name   | email | order_date | total_amount
+---------+-------+------------+--------------
+ Regatha | @1    | 2025-10-14 |       300.00
+ Regatha | @1    | 2025-10-15 |       400.00
+ Anton   | @2    | 2025-10-13 |       500.00
+ Anton   | @2    | 2025-10-14 |       700.00
+ Anatoly | @3    | 2025-10-10 |       300.00
+ Anatoly | @3    | 2025-10-15 |       400.00
+(6 rows)
+
+
+postgres=# SELECT c.name, c.email, o.order_date, o.total_amount
+postgres-# FROM customers c
+postgres-# RIGHT JOIN orders o ON c.customer_id = o.customer_id;
+  name   | email | order_date | total_amount
+---------+-------+------------+--------------
+ Regatha | @1    | 2025-10-14 |       300.00
+ Regatha | @1    | 2025-10-15 |       400.00
+ Anton   | @2    | 2025-10-13 |       500.00
+ Anton   | @2    | 2025-10-14 |       700.00
+ Anatoly | @3    | 2025-10-10 |       300.00
+ Anatoly | @3    | 2025-10-15 |       400.00
+(6 rows)
+
+
+postgres=# SELECT c.name, c.email, o.order_date, o.total_amount
+postgres-# FROM customers c
+postgres-# FULL OUTER JOIN orders o ON c.customer_id = o.customer_id;
+  name   | email | order_date | total_amount
+---------+-------+------------+--------------
+ Regatha | @1    | 2025-10-14 |       300.00
+ Regatha | @1    | 2025-10-15 |       400.00
+ Anton   | @2    | 2025-10-13 |       500.00
+ Anton   | @2    | 2025-10-14 |       700.00
+ Anatoly | @3    | 2025-10-10 |       300.00
+ Anatoly | @3    | 2025-10-15 |       400.00
+(6 rows)
+
+
+postgres=# SELECT c.name, p.product_name
+postgres-# FROM customers c
+postgres-# CROSS JOIN products p;
+ERROR:  relation "products" does not exist
+LINE 3: CROSS JOIN products p;
+                   ^
+postgres=# SELECT c.name, o.order_date, o.total_amount
+postgres-# FROM customers c
+postgres-# INNER JOIN orders o ON c.customer_id = o.customer_id
+postgres-# WHERE o.order_date >= '2024-01-01'
+postgres-# AND o.total_amount > 100;
+  name   | order_date | total_amount
+---------+------------+--------------
+ Regatha | 2025-10-14 |       300.00
+ Regatha | 2025-10-15 |       400.00
+ Anton   | 2025-10-13 |       500.00
+ Anton   | 2025-10-14 |       700.00
+ Anatoly | 2025-10-10 |       300.00
+ Anatoly | 2025-10-15 |       400.00
+(6 rows)
+
+
+postgres=# SELECT c.name, o.order_date, o.total_amount
+postgres-# FROM customers c
+postgres-# INNER JOIN orders o ON c.customer_id = o.customer_id
+postgres-# WHERE o.order_date >= '2025-10-14'
+postgres-# AND o.total_amount > 300;
+  name   | order_date | total_amount
+---------+------------+--------------
+ Regatha | 2025-10-15 |       400.00
+ Anton   | 2025-10-14 |       700.00
+ Anatoly | 2025-10-15 |       400.00
+(3 rows)

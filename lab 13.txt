@@ -1,0 +1,95 @@
+postgres=# -- Count total number of employees
+postgres=# SELECT COUNT(*) AS total_employees
+postgres-# FROM employees;
+ total_employees
+-----------------
+               3
+(1 row)
+
+
+postgres=#
+postgres=# -- Count employees with non-NULL email addresses
+postgres=# SELECT COUNT(email) AS employees_with_email
+postgres-# FROM employees;
+ employees_with_email
+----------------------
+                    3
+(1 row)
+
+
+postgres=#
+postgres=# -- Count unique departments
+postgres=# SELECT COUNT(DISTINCT department) AS unique_departments
+postgres-# FROM employees;
+ unique_departments
+--------------------
+                  2
+(1 row)
+
+
+postgres=# SELECT SUM(employee_id) AS total_ids
+postgres-# FROM employees;
+ total_ids
+-----------
+         6
+(1 row)
+
+
+postgres=# SELECT department, SUM(employee_id) AS total_ids
+postgres-# FROM employees
+postgres-# GROUP BY department;
+ department  | total_ids
+-------------+-----------
+ Engineering |         5
+ Sales       |         1
+(2 rows)
+
+
+postgres=# SELECT AVG(employee_id) AS avetage_id
+postgres-# FROM employees;
+     avetage_id
+--------------------
+ 2.0000000000000000
+(1 row)
+
+
+postgres=# SELECT
+postgres-#      MIN(employee_id) AS lowest_id,
+postgres-#      MAX(employee_id) AS highest_id
+postgres-# FROM employees;
+ lowest_id | highest_id
+-----------+------------
+         1 |          3
+(1 row)
+
+
+postgres=# SELECT department, STRING_AGG(first_name, ', ') AS employee_names
+postgres-# FROM employees
+postgres-# GROUP BY department;
+ department  | employee_names
+-------------+----------------
+ Engineering | Ann, Sann
+ Sales       | Govard
+(2 rows)
+
+
+postgres=# SELECT department, ARRAY_AGG(employee_id) AS id_array
+postgres-# FROM employees
+postgres-# GROUP BY department;
+ department  | id_array
+-------------+----------
+ Engineering | {2,3}
+ Sales       | {1}
+(2 rows)
+
+
+postgres=# SELECT
+postgres-#     department,
+postgres-#     COUNT(*) AS employee_count
+postgres-# FROM employees
+postgres-# GROUP BY department
+postgres-# HAVING COUNT(*) > 1;
+ department  | employee_count
+-------------+----------------
+ Engineering |              2
+(1 row)
