@@ -1,0 +1,60 @@
+postgres=# CREATE DATABASE big_data;
+CREATE DATABASE
+postgres=# \c big_data;
+You are now connected to database "big_data" as user "postgres".
+big_data=# CREATE TABLE accounts (
+big_data(#     account_id SERIAL PRIMARY KEY,
+big_data(#     account_holder VARCHAR(100),
+big_data(#     balance INTEGER
+big_data(# );
+CREATE TABLE
+big_data=# INSERT INTO accounts (account_holder, balance) VALUES
+big_data-# ('Alice Johnson', 1000),
+big_data-# ('Bob Smith', 500),
+big_data-# ('Carol Davis', 2500);
+INSERT 0 3
+big_data=# COPY accounts TO 'C:/Users/simar/AUCA-Stuff/databases/tmp/import.csv' WITH CSV HEADER;
+
+ERROR:  could not open file "C:/Users/simar/AUCA-Stuff/databases/tmp/import.csv" for writing: Per
+mission denied
+HINT:  COPY TO instructs the PostgreSQL server process to write a file. You may want a client-sid
+e facility such as psql's \copy.
+big_data=#
+big_data=# \copy accounts TO 'C:/Users/simar/AUCA-Stuff/databases/tmp/import.csv' WITH CSV HEADER
+;
+COPY 3
+big_data=# TRUNCATE TABLE accounts;
+TRUNCATE TABLE
+big_data=# SELECT * FROM accounts;
+ account_id | account_holder | balance
+------------+----------------+---------
+(0 rows)
+
+
+big_data=# \copy accounts FROM 'C:/Users/simar/AUCA-Stuff/databases/tmp/import.csv' WITH CSV HEAD
+ER;
+COPY 3
+big_data=# SELECT * FROM accounts;
+ account_id | account_holder | balance
+------------+----------------+---------
+          1 | Alice Johnson  |    1000
+          2 | Bob Smith      |     500
+          3 | Carol Davis    |    2500
+(3 rows)
+
+
+big_data=# pg_dumpall -h localhost -U postgres > full_cluster_backup.sql
+big_data-# ;
+ERROR:  syntax error at or near "pg_dumpall"
+LINE 1: pg_dumpall -h localhost -U postgres > full_cluster_backup.sq...
+        ^
+big_data=# pg_dump -h localhost -U postgres -d production_db -Fc --verbose > full_production_back
+up.dump
+big_data-# ;
+ERROR:  syntax error at or near "pg_dump"
+LINE 1: pg_dump -h localhost -U postgres -d production_db -Fc --verb...
+        ^
+big_data=# pg_dump -h localhost -U username -d database_name > backup.sql
+big_data-# ;
+ERROR:  syntax error at or near "pg_dump"
+LINE 1: pg_dump -h localhost -U username -d database_name > backup.s..

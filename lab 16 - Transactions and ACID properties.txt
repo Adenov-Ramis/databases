@@ -1,0 +1,699 @@
+postgres=# \c bank
+You are now connected to database "bank" as user "postgres".
+bank=# -- Accounts table for bank transactions
+bank=# CREATE TABLE accounts (
+bank(#     account_id SERIAL PRIMARY KEY,
+bank(#     account_holder VARCHAR(100),
+bank(#     balance DECIMAL(10,2)
+bank(# );
+CREATE TABLE
+bank=#
+bank=# -- Customers table
+bank=# CREATE TABLE customers (
+bank(#     customer_id SERIAL PRIMARY KEY,
+bank(#     name VARCHAR(100),
+bank(#     email VARCHAR(100)
+bank(# );
+CREATE TABLE
+bank=#
+bank=# -- Products table
+bank=# CREATE TABLE products (
+bank(#     product_id SERIAL PRIMARY KEY,
+bank(#     name VARCHAR(100),
+bank(#     price DECIMAL(10,2)
+bank(# );
+CREATE TABLE
+bank=#
+bank=# -- Inventory table
+bank=# CREATE TABLE inventory (
+bank(#     product_id INTEGER PRIMARY KEY,
+bank(#     stock INTEGER,
+bank(#     FOREIGN KEY (product_id) REFERENCES products(product_id)
+bank(# );
+CREATE TABLE
+bank=#
+bank=# -- Orders table
+bank=# CREATE TABLE orders (
+bank(#     order_id SERIAL PRIMARY KEY,
+bank(#     customer_id INTEGER,
+bank(#     total DECIMAL(10,2),
+bank(#     order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+bank(#     FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
+bank(# );
+CREATE TABLE
+bank=#
+bank=# -- Order items table
+bank=# CREATE TABLE order_items (
+bank(#     order_item_id SERIAL PRIMARY KEY,
+bank(#     order_id INTEGER,
+bank(#     product_id INTEGER,
+bank(#     quantity INTEGER,
+bank(#     FOREIGN KEY (order_id) REFERENCES orders(order_id),
+bank(#     FOREIGN KEY (product_id) REFERENCES products(product_id)
+bank(# );
+CREATE TABLE
+bank=#
+bank=# -- Logs table
+bank=# CREATE TABLE logs (
+bank(#     log_id SERIAL PRIMARY KEY,
+bank(#     message TEXT,
+bank(#     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+bank(# );
+CREATE TABLE
+bank=#
+bank=# -- Audit log table
+bank=# CREATE TABLE audit_log (
+bank(#     log_id SERIAL PRIMARY KEY,
+bank(#     action VARCHAR(100),
+bank(#     timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+bank(# );
+CREATE TABLE
+bank=#
+bank=# -- Users table
+bank=# CREATE TABLE users (
+bank(#     user_id SERIAL PRIMARY KEY,
+bank(#     name VARCHAR(100),
+bank(#     email VARCHAR(100)
+bank(# );
+CREATE TABLE
+bank=#
+bank=# -- User preferences table
+bank=# CREATE TABLE user_preferences (
+bank(#     user_id INTEGER PRIMARY KEY,
+bank(#     theme VARCHAR(50),
+bank(#     FOREIGN KEY (user_id) REFERENCES users(user_id)
+bank(# );
+CREATE TABLE
+bank=# INSERT INTO accounts (account_holder, balance) VALUES
+bank-# ('Alice Johnson', 1000.00),
+bank-# ('Bob Smith', 500.00),
+bank-# ('Carol Davis', 2500.00);
+INSERT 0 3
+bank=# INSERT INTO customers (name, email) VALUES
+bank-# ('John Doe', 'john@email.com'),
+bank-# ('Jane Smith', 'jane@email.com'),
+bank-# ('Mike Brown', 'mike@email.com');
+INSERT 0 3
+bank=# INSERT INTO products (name, price) VALUES
+bank-# ('Laptop', 999.99),
+bank-# ('Mouse', 25.99),
+bank-# ('Keyboard', 79.99),
+bank-# ('Monitor', 199.99);
+INSERT 0 4
+bank=# INSERT INTO inventory (product_id, stock) VALUES
+bank-# (1, 10),
+bank-# (2, 50),
+bank-# (3, 30),
+bank-# (4, 15);
+INSERT 0 4
+bank=# INSERT INTO orders (customer_id, total) VALUES
+bank-# (1, 1025.98),
+bank-# (2, 79.99),
+bank-# (1, 225.98);
+INSERT 0 3
+bank=# INSERT INTO order_items (order_id, product_id, quantity) VALUES
+bank-# (1, 1, 1),
+bank-# (1, 2, 1),
+bank-# (2, 3, 1),
+bank-# (3, 2, 2),
+bank-# (3, 4, 1);
+INSERT 0 5
+bank=# INSERT INTO users (name, email) VALUES
+bank-# ('Admin User', 'admin@example.com'),
+bank-# ('Test User', 'test@example.com');
+INSERT 0 2
+bank=#
+bank=# INSERT INTO user_preferences (user_id, theme) VALUES
+bank-# (1, 'dark'),
+bank-# (2, 'light');
+INSERT 0 2
+bank=# -- Transfer $500 from account 1 to account 2
+bank=# BEGIN;
+BEGIN
+bank=*#
+bank=*# -- Check if account 1 has sufficient balance
+bank=*# SELECT balance FROM accounts WHERE account_id = 1;
+ balance
+---------
+ 1000.00
+(1 row)
+
+
+bank=*#
+bank=*# -- If sufficient, perform the transfer
+bank=*# UPDATE accounts SET balance = balance - 500 WHERE account_id = 1;
+UPDATE 1
+bank=*# UPDATE accounts SET balance = balance + 500 WHERE account_id = 2;
+UPDATE 1
+bank=*#
+bank=*# -- If everything is correct, commit
+bank=*# COMMIT;
+COMMIT
+bank=# SELECT * FROM accounts;
+ account_id | account_holder | balance
+------------+----------------+---------
+          3 | Carol Davis    | 2500.00
+          1 | Alice Johnson  |  500.00
+          2 | Bob Smith      | 1000.00
+(3 rows)
+
+
+bank=# BEGIN;
+BEGIN
+bank=*# INSERT INTO orders (customer_id, total) VALUES (1, 250.00);
+INSERT 0 1
+bank=*# INSERT INTO order_items (order_id, product_id, quantity) VALUES (1, 101, 2);
+ERROR:  insert or update on table "order_items" violates foreign key constraint "order_items_prod
+uct_id_fkey"
+DETAIL:  Key (product_id)=(101) is not present in table "products".
+bank=!# UPDATE inventory SET stock = stock - 2 WHERE product_id = 101;
+ERROR:  current transaction is aborted, commands ignored until end of transaction block
+bank=!# -- If any of these fail, ALL are rolled back
+bank=!# COMMIT;
+ROLLBACK
+bank=# BEGIN;
+BEGIN
+bank=*# INSERT INTO orders (customer_id, total) VALUES (3, 450.00);
+INSERT 0 1
+bank=*# INSERT INTO order_items (order_id, product_id, quantity) VALUES
+bank-*# (4, 1, 1),
+bank-*# (4, 2, 1);
+ERROR:  insert or update on table "order_items" violates foreign key constraint "order_items_orde
+r_id_fkey"
+DETAIL:  Key (order_id)=(4) is not present in table "orders".
+bank=!# UPDATE inventory SET stock = stock - 1 WHERE product_id = 1;
+ERROR:  current transaction is aborted, commands ignored until end of transaction block
+bank=!# UPDATE inventory SET stock = stock - 1 WHERE product_id = 2;
+ERROR:  current transaction is aborted, commands ignored until end of transaction block
+bank=!# COMMIT;
+ROLLBACK
+bank=# SELECT * FROM orders;
+ order_id | customer_id |  total  |         order_date
+----------+-------------+---------+----------------------------
+        1 |           1 | 1025.98 | 2025-10-16 00:10:59.905954
+        2 |           2 |   79.99 | 2025-10-16 00:10:59.905954
+        3 |           1 |  225.98 | 2025-10-16 00:10:59.905954
+(3 rows)
+
+
+bank=# BEGIN;
+BEGIN
+bank=*# INSERT INTO orders (customer_id, total) VALUES (3, 450.00);
+INSERT 0 1
+bank=*# INSERT INTO order_items (order_id, product_id, quantity) VALUES
+bank-*# (CURRVAL('orders_order_id_seq'), 1, 1),
+bank-*# (CURRVAL('orders_order_id_seq'), 2, 1);
+INSERT 0 2
+bank=*# UPDATE inventory SET stock = stock - 1 WHERE product_id = 1;
+UPDATE 1
+bank=*# UPDATE inventory SET stock = stock - 1 WHERE product_id = 2;
+UPDATE 1
+bank=*# COMMIT;
+COMMIT
+bank=# SELECT * FROM inventory;
+ product_id | stock
+------------+-------
+          3 |    30
+          4 |    15
+          1 |     9
+          2 |    49
+(4 rows)
+
+
+bank=# BEGIN;
+BEGIN
+bank=*# INSERT INTO customers (name, email) VALUES ('Robert Fisher', 'robert@email.com');
+INSERT 0 1
+bank=*# INSERT INTO orders (customer_id, total) VALUES (LASTVAL(), 100.00);
+ERROR:  insert or update on table "orders" violates foreign key constraint "orders_customer_id_fk
+ey"
+DETAIL:  Key (customer_id)=(7) is not present in table "customers".
+bank=!# COMMIT;
+ROLLBACK
+bank=# BEGIN;
+BEGIN
+bank=*# INSERT INTO customers (name, email) VALUES ('John Doe', 'john@email.com');
+INSERT 0 1
+bank=*# INSERT INTO orders (customer_id, total) VALUES (LASTVAL(), 100.00);
+ERROR:  insert or update on table "orders" violates foreign key constraint "orders_customer_id_fk
+ey"
+DETAIL:  Key (customer_id)=(8) is not present in table "customers".
+bank=!# COMMIT;
+ROLLBACK
+bank=# SELECT * FROM customers;
+ customer_id |    name    |     email
+-------------+------------+----------------
+           1 | John Doe   | john@email.com
+           2 | Jane Smith | jane@email.com
+           3 | Mike Brown | mike@email.com
+(3 rows)
+
+
+bank=# SELECT currval('customers_customer_id_seq');
+ currval
+---------
+       5
+(1 row)
+
+
+bank=# SELECT setval('customers_customer_id_seq', (SELECT MAX(customer_id) FROM customers));
+ setval
+--------
+      3
+(1 row)
+
+
+bank=# BEGIN;
+BEGIN
+bank=*# INSERT INTO customers (name, email) VALUES ('Robert Fisher', 'robert@email.com');
+INSERT 0 1
+bank=*# INSERT INTO orders (customer_id, total) VALUES (LASTVAL(), 100.00);
+ERROR:  insert or update on table "orders" violates foreign key constraint "orders_customer_id_fk
+ey"
+DETAIL:  Key (customer_id)=(9) is not present in table "customers".
+bank=!# COMMIT;
+ROLLBACK
+bank=# ALTER TABLE orders DROP CONSTRAINT orders_customer_id_fkey;
+ALTER TABLE
+bank=#
+bank=# ALTER TABLE orders
+bank-# ADD CONSTRAINT orders_customer_id_fkey
+bank-# FOREIGN KEY (customer_id) REFERENCES customers(customer_id);
+ALTER TABLE
+bank=# SELECT currval('customers_customer_id_seq');
+ currval
+---------
+       4
+(1 row)
+
+
+bank=# SELECT setval('customers_customer_id_seq', (SELECT MAX(customer_id) FROM customers));
+ setval
+--------
+      3
+(1 row)
+
+
+bank=# BEGIN;
+BEGIN
+bank=*# INSERT INTO customers (name, email) VALUES ('Robert Fisher', 'robert@email.com');
+INSERT 0 1
+bank=*# INSERT INTO orders (customer_id, total) VALUES (LASTVAL(), 100.00);
+ERROR:  insert or update on table "orders" violates foreign key constraint "orders_customer_id_fk
+ey"
+DETAIL:  Key (customer_id)=(10) is not present in table "customers".
+bank=!# COMMIT;
+ROLLBACK
+bank=# SELECT * FROM customers_customer_id_seq;
+ last_value | log_cnt | is_called
+------------+---------+-----------
+          4 |      32 | t
+(1 row)
+
+
+bank=# SELECT setval('customers_customer_id_seq', (SELECT MAX(customer_id) FROM customers), true)
+;
+ setval
+--------
+      3
+(1 row)
+
+
+bank=# SELECT nextval('customers_customer_id_seq');
+ nextval
+---------
+       4
+(1 row)
+
+
+bank=# SELECT setval('customers_customer_id_seq', 3, true);
+ setval
+--------
+      3
+(1 row)
+
+
+bank=# BEGIN;
+BEGIN
+bank=*# -- Check current max customer_id
+bank=*# SELECT MAX(customer_id) FROM customers;
+ max
+-----
+   3
+(1 row)
+
+
+bank=*#
+bank=*# -- Check current sequence value
+bank=*# SELECT currval('customers_customer_id_seq');
+ currval
+---------
+       3
+(1 row)
+
+
+bank=*#
+bank=*# -- Insert and see what happens
+bank=*# INSERT INTO customers (name, email) VALUES ('Debug Customer', 'debug@email.com') RETURNIN
+G customer_id;
+ customer_id
+-------------
+           4
+(1 row)
+
+
+INSERT 0 1
+bank=*#
+bank=*# -- Now check what LASTVAL() returns
+bank=*# SELECT LASTVAL();
+ lastval
+---------
+       4
+(1 row)
+
+
+bank=*#
+bank=*# ROLLBACK;
+ROLLBACK
+bank=# SELECT * FROM customers_customer_id_seq;
+ last_value | log_cnt | is_called
+------------+---------+-----------
+          4 |      32 | t
+(1 row)
+
+
+bank=# SELECT setval('customers_customer_id_seq', (SELECT MAX(customer_id) FROM customers), true)
+;
+ setval
+--------
+      3
+(1 row)
+
+
+bank=# SELECT * FROM orders;
+ order_id | customer_id |  total  |         order_date
+----------+-------------+---------+----------------------------
+        1 |           1 | 1025.98 | 2025-10-16 00:10:59.905954
+        2 |           2 |   79.99 | 2025-10-16 00:10:59.905954
+        3 |           1 |  225.98 | 2025-10-16 00:10:59.905954
+        6 |           3 |  450.00 | 2025-10-16 00:22:33.970215
+(4 rows)
+
+
+bank=# SELECT setval('orders_order_id_seq', (SELECT MAX(order_id) FROM orders), true);
+ setval
+--------
+      6
+(1 row)
+
+
+bank=# BEGIN;
+BEGIN
+bank=*# INSERT INTO customers (name, email) VALUES ('Robert Fisher', 'robert@email.com');
+INSERT 0 1
+bank=*# INSERT INTO orders (customer_id, total) VALUES ((CURRVAL('customers_customer_id_seq'), 10
+0.00);
+bank(*# COMMIT;
+bank(*#
+bank(*# ;
+bank(*# )
+bank-*# COMMIT;
+ERROR:  syntax error at or near ";"
+LINE 1: ...tal) VALUES ((CURRVAL('customers_customer_id_seq'), 100.00);
+                                                                      ^
+bank=!# SELECT currval('customers_customer_id_seq');
+ERROR:  current transaction is aborted, commands ignored until end of transaction block
+bank=!# COMMIT;
+ROLLBACK
+bank=# SELECT currval('customers_customer_id_seq');
+ currval
+---------
+       4
+(1 row)
+
+
+bank=# SELECT setval('customers_customer_id_seq', (SELECT MAX(customer_id) FROM customers));
+ setval
+--------
+      3
+(1 row)
+
+
+bank=# BEGIN;
+BEGIN
+bank=*# INSERT INTO customers (name, email) VALUES ('Robert Fisher', 'robert@email.com');
+INSERT 0 1
+bank=*# INSERT INTO orders (customer_id, total) VALUES (CURRVAL('customers_customer_id_seq'), 100
+.00);
+INSERT 0 1
+bank=*# COMMIT;
+COMMIT
+bank=# SELECT * FROM customers;
+ customer_id |     name      |      email
+-------------+---------------+------------------
+           1 | John Doe      | john@email.com
+           2 | Jane Smith    | jane@email.com
+           3 | Mike Brown    | mike@email.com
+           4 | Robert Fisher | robert@email.com
+(4 rows)
+
+
+bank=# SELECT * FROM orders;
+ order_id | customer_id |  total  |         order_date
+----------+-------------+---------+----------------------------
+        1 |           1 | 1025.98 | 2025-10-16 00:10:59.905954
+        2 |           2 |   79.99 | 2025-10-16 00:10:59.905954
+        3 |           1 |  225.98 | 2025-10-16 00:10:59.905954
+        6 |           3 |  450.00 | 2025-10-16 00:22:33.970215
+        7 |           4 |  100.00 | 2025-10-16 00:58:09.675807
+(5 rows)
+
+
+bank=# BEGIN TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
+BEGIN
+bank=*# SELECT * FROM accounts; -- May see uncommitted changes
+ account_id | account_holder | balance
+------------+----------------+---------
+          3 | Carol Davis    | 2500.00
+          1 | Alice Johnson  |  500.00
+          2 | Bob Smith      | 1000.00
+(3 rows)
+
+
+bank=*# COMMIT;
+COMMIT
+bank=# BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED;
+BEGIN
+bank=*# SELECT * FROM accounts WHERE balance > 1000;
+ account_id | account_holder | balance
+------------+----------------+---------
+          3 | Carol Davis    | 2500.00
+(1 row)
+
+
+bank=*# -- Another transaction might modify data here
+bank=*# SELECT * FROM accounts WHERE balance > 1000; -- May return different results
+ account_id | account_holder | balance
+------------+----------------+---------
+          3 | Carol Davis    | 2500.00
+(1 row)
+
+
+bank=*# COMMIT;
+COMMIT
+bank=# BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+BEGIN
+bank=*# SELECT * FROM accounts WHERE balance > 1000;
+ account_id | account_holder | balance
+------------+----------------+---------
+          3 | Carol Davis    | 2500.00
+(1 row)
+
+
+bank=*# -- Even if other transactions modify data, this query will return same results
+bank=*# SELECT * FROM accounts WHERE balance > 1000;
+ account_id | account_holder | balance
+------------+----------------+---------
+          3 | Carol Davis    | 2500.00
+(1 row)
+
+
+bank=*# COMMIT;
+COMMIT
+bank=# BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+BEGIN
+bank=*# SELECT * FROM accounts;
+ account_id | account_holder | balance
+------------+----------------+---------
+          3 | Carol Davis    | 2500.00
+          1 | Alice Johnson  |  500.00
+          2 | Bob Smith      | 1000.00
+(3 rows)
+
+
+bank=*# UPDATE accounts SET balance = balance * 1.05; -- 5% interest
+UPDATE 3
+bank=*# COMMIT;
+COMMIT
+bank=# BEGIN;
+BEGIN
+bank=*#
+bank=*# INSERT INTO customers (name, email) VALUES ('Alice', 'alice@email.com');
+INSERT 0 1
+bank=*#
+bank=*# SAVEPOINT after_customer_insert;
+SAVEPOINT
+bank=*#
+bank=*# INSERT INTO orders (customer_id, total) VALUES (1, 500.00);
+INSERT 0 1
+bank=*#
+bank=*# -- Something went wrong with the order, rollback to savepoint
+bank=*# ROLLBACK TO SAVEPOINT after_customer_insert;
+ROLLBACK
+bank=*#
+bank=*# -- Customer insert is still there, but order insert is undone
+bank=*# INSERT INTO orders (customer_id, total) VALUES (1, 300.00);
+INSERT 0 1
+bank=*#
+bank=*# COMMIT;
+COMMIT
+bank=# SELECT * FROM orders;
+ order_id | customer_id |  total  |         order_date
+----------+-------------+---------+----------------------------
+        1 |           1 | 1025.98 | 2025-10-16 00:10:59.905954
+        2 |           2 |   79.99 | 2025-10-16 00:10:59.905954
+        3 |           1 |  225.98 | 2025-10-16 00:10:59.905954
+        6 |           3 |  450.00 | 2025-10-16 00:22:33.970215
+        7 |           4 |  100.00 | 2025-10-16 00:58:09.675807
+        9 |           1 |  300.00 | 2025-10-16 01:13:07.373259
+(6 rows)
+
+
+bank=# Releasing savepoints:
+bank-# BEGIN;
+ERROR:  syntax error at or near "Releasing"
+LINE 1: Releasing savepoints:
+        ^
+bank=# INSERT INTO logs (message) VALUES ('Starting process');
+INSERT 0 1
+bank=# SAVEPOINT process_start;
+ERROR:  SAVEPOINT can only be used in transaction blocks
+bank=#
+bank=# -- Do some work
+bank=# INSERT INTO logs (message) VALUES ('Process completed');
+INSERT 0 1
+bank=#
+bank=# -- If everything is OK, release the savepoint
+bank=# RELEASE SAVEPOINT process_start;
+ERROR:  RELEASE SAVEPOINT can only be used in transaction blocks
+bank=#
+bank=# COMMIT;
+WARNING:  there is no transaction in progress
+COMMIT
+bank=# BEGIN;
+BEGIN
+bank=*# INSERT INTO logs (message) VALUES ('Starting process');
+INSERT 0 1
+bank=*# SAVEPOINT process_start;
+SAVEPOINT
+bank=*#
+bank=*# -- Do some work
+bank=*# INSERT INTO logs (message) VALUES ('Process completed');
+INSERT 0 1
+bank=*#
+bank=*# -- If everything is OK, release the savepoint
+bank=*# RELEASE SAVEPOINT process_start;
+RELEASE
+bank=*#
+bank=*# COMMIT;
+COMMIT
+bank=# BEGIN;
+BEGIN
+bank=*# UPDATE inventory SET stock = stock - 1 WHERE product_id = 1;
+UPDATE 1
+bank=*# INSERT INTO order_items (order_id, product_id, quantity) VALUES (1, 1, 1);
+INSERT 0 1
+bank=*# COMMIT;
+COMMIT
+bank=# SELECT * FROM order_items;
+ order_item_id | order_id | product_id | quantity
+---------------+----------+------------+----------
+             1 |        1 |          1 |        1
+             2 |        1 |          2 |        1
+             3 |        2 |          3 |        1
+             4 |        3 |          2 |        2
+             5 |        3 |          4 |        1
+             9 |        6 |          1 |        1
+            10 |        6 |          2 |        1
+            11 |        1 |          1 |        1
+(8 rows)
+
+
+bank=# BEGIN;
+BEGIN
+bank=*# DO $$
+bank$*# DECLARE
+bank$*#     insufficient_funds EXCEPTION;
+bank$*#     current_balance DECIMAL;
+bank$*# BEGIN
+bank$*#     SELECT balance INTO current_balance FROM accounts WHERE account_id = 1;
+bank$*#
+bank$*#     IF current_balance < 100 THEN
+bank$*#         RAISE insufficient_funds;
+bank$*#     END IF;
+bank$*#
+bank$*#     UPDATE accounts SET balance = balance - 100 WHERE account_id = 1;
+bank$*#     UPDATE accounts SET balance = balance + 100 WHERE account_id = 2;
+bank$*#
+bank$*# EXCEPTION
+bank$*#     WHEN insufficient_funds THEN
+bank$*#         RAISE NOTICE 'Transaction failed: Insufficient funds';
+bank$*#         ROLLBACK;
+bank$*# END $$;
+ERROR:  type "exception" does not exist
+LINE 3:     insufficient_funds EXCEPTION;
+                               ^
+bank=!# COMMIT;
+ROLLBACK
+bank=# BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+BEGIN
+bank=*# -- Critical financial operations here
+bank=*# COMMIT;
+COMMIT
+bank=#
+bank=# -- For reporting, READ COMMITTED is usually sufficient
+bank=# BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED;
+BEGIN
+bank=*# -- Generate reports here
+bank=*# COMMIT;
+COMMIT
+bank=# BEGIN;
+BEGIN
+bank=*# INSERT INTO audit_log (action, timestamp) VALUES ('user_creation', NOW());
+INSERT 0 1
+bank=*# INSERT INTO users (name, email) VALUES ('Antony Trump', 'antony@example.com');
+INSERT 0 1
+bank=*# INSERT INTO user_preferences (user_id, theme) VALUES (currval('users_id_seq'), 'dark');
+ERROR:  relation "users_id_seq" does not exist
+LINE 1: ...user_preferences (user_id, theme) VALUES (currval('users_id_...
+                                                             ^
+bank=!# COMMIT;
+ROLLBACK
+bank=# BEGIN;
+BEGIN
+bank=*# INSERT INTO audit_log (action, timestamp) VALUES ('user_creation', NOW());
+INSERT 0 1
+bank=*# INSERT INTO users (name, email) VALUES ('Antony Trump', 'antony@example.com');
+INSERT 0 1
+bank=*# INSERT INTO user_preferences (user_id, theme) VALUES (currval('users_user_id_seq'), 'dark
+');
+INSERT 0 1
+bank=*# COMMIT;
+COMMIT
+bank=# SELECT * FROM users;
+ user_id |     name     |       email
+---------+--------------+--------------------
+       1 | Admin User   | admin@example.com
+       2 | Test User    | test@example.com
+       4 | Antony Trump | antony@example.com
+(3 rows)
